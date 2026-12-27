@@ -15,7 +15,42 @@ class _DetailsState extends State<Details> {
   Data get ride => widget.ride;
   int get id => ride['id'];
   List<Data> points = [], falls = [], gaps = [], heart = [];
-  bool loaded = false;
+  bool loaded = false, online = false, expanded = false;
+  late TrackGeometry track;
+
+  Future<void> switchMap() async {
+    final enable = !online;
+    if (enable &&
+        !await confirm(
+          context,
+          'OpenStreetMap tonen?',
+          'Bij het openen van een route laadt Snowfall de zichtbare kaartdelen. OpenStreetMap ziet het kaartgebied en je IP-adres. Je GPS-spoor, vallen en hartslag worden lokaal getekend. Je kunt altijd terug naar het raster.',
+        ))
+      return;
+    if (!mounted) return;
+    await guard(() async {
+      await api('mapEnabled', {'enabled': enable});
+      if (mounted) setState(() => online = enable);
+    });
+  }
+
+  Widget routeHeader() => Row(
+    children: [
+      Expanded(child: section('Route')),
+      if (track.bounds != null) ...[
+        TextButton.icon(
+          onPressed: switchMap,
+          icon: Icon(online ? Icons.grid_on : Icons.map_outlined),
+          label: Text(online ? 'Raster' : 'Toon kaart'),
+        ),
+        IconButton(
+          tooltip: expanded ? 'Verkleinen' : 'Volledig scherm',
+          icon: Icon(expanded ? Icons.fullscreen_exit : Icons.fullscreen),
+          onPressed: () => setState(() => expanded = !expanded),
+        ),
+      ],
+    ],
+  );
   @override
   void initState() {
     super.initState();
@@ -29,6 +64,8 @@ class _DetailsState extends State<Details> {
       setState(() {
         points = rows('points');
         falls = rows('falls');
+        track = TrackGeometry(points, falls);
+        online = data['mapEnabled'] == true;
         gaps = rows('gaps');
         heart = rows('heart');
         loaded = true;
@@ -117,7 +154,13 @@ class _DetailsState extends State<Details> {
       });
   }
 
+  String elapsedAt(Data f) {
+    final active = Duration(milliseconds: activeAt(ride, gaps, f['t']));
+    return '${active.inMinutes} min ${two(active.inSeconds % 60)} s';
+  }
+
   void showFall(Data f) async {
+    final location = TrackGeometry.atFall(points, f);
     final around = heart
         .where((p) => (p['t'] - f['t']).abs() <= 30000)
         .toList();
@@ -132,11 +175,49 @@ class _DetailsState extends State<Details> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             section('${clock(f["t"])}   /   ${f["status"]}'),
-            hint(
-              f['lat'] == null
-                  ? 'Locatie onbekend'
-                  : '${number(f["lat"], 6)}, ${number(f["lon"], 6)}   ± ${number(f["accuracy"], 0)} m',
+            Text(
+              '${elapsedAt(f)} actief',
+              style: const TextStyle(
+                color: mint,
+                fontWeight: FontWeight.w800,
+                fontSize: 23,
+              ),
             ),
+            hint('Vanaf de start, zonder pauzes'),
+            space(12),
+            if (location.bounds == null)
+              hint('Geen betrouwbare GPS-positie voor deze val.')
+            else ...[
+              StatefulBuilder(
+                builder: (sheet, update) => Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: hint('Route ± 30 s')),
+                        TextButton.icon(
+                          onPressed: () async {
+                            await switchMap();
+                            if (sheet.mounted) update(() {});
+                          },
+                          icon: Icon(
+                            online ? Icons.grid_on : Icons.map_outlined,
+                          ),
+                          label: Text(online ? 'Raster' : 'Toon kaart'),
+                        ),
+                      ],
+                    ),
+                    SizedBox(
+                      height: 230,
+                      child: Track(location, null, online: online),
+                    ),
+                  ],
+                ),
+              ),
+              space(6),
+              hint(
+                '${number(f["lat"], 6)}, ${number(f["lon"], 6)}   ± ${number(f["accuracy"], 0)} m',
+              ),
+            ],
             space(),
             stats({
               'Voor de val': '${number(f["speed"])} km/u',
@@ -247,6 +328,29 @@ class _DetailsState extends State<Details> {
 
   @override
   Widget build(BuildContext context) {
+    if (expanded) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) setState(() => expanded = false);
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: routeHeader(),
+                ),
+                Expanded(
+                  child: Track(track, showFall, online: online, expanded: true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final valid = falls.where((f) => f['status'] != 'onjuist').length;
     final (runs, runFalls) = descents(points, falls);
     return Scaffold(
@@ -281,11 +385,17 @@ class _DetailsState extends State<Details> {
                   hint(
                     '${clock(ride["start"])} – ${clock(ride["end"])}    •    ${duration(ride["duration"])} actief',
                   ),
-                  section('Route'),
-                  Track(points, falls, showFall),
+                  routeHeader(),
+                  if (track.bounds == null)
+                    box(hint('Geen bruikbare GPS-punten.'))
+                  else
+                    SizedBox(
+                      height: 320,
+                      child: Track(track, showFall, online: online),
+                    ),
                   space(8),
                   hint(
-                    'Eigen GPS • wit start, blauw einde, oranje val. Knijp om te zoomen en tik op een val.',
+                    'Wit is de start, blauw het einde en oranje een val. Tik op een val voor details. Zonder kaart blijft de route zichtbaar op het raster.',
                   ),
                   space(),
                   stats({
@@ -330,7 +440,7 @@ class _DetailsState extends State<Details> {
                       ),
                       title: Text('${clock(f["t"])}  •  ${f["status"]}'),
                       subtitle: Text(
-                        '${number(f["speed"])} km/u    ${number(f["peak"])} g    impact ${f["impact"] ?? "—"}',
+                        '${elapsedAt(f)} actief\n${number(f["speed"])} km/u    ${number(f["peak"])} g    impact ${f["impact"] ?? "—"}',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                     ),

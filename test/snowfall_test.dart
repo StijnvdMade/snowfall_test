@@ -7,6 +7,20 @@ import 'package:snowfall/settings.dart';
 import 'package:snowfall/details.dart';
 
 void main() {
+  test('Val na 45 actieve minuten met meerdere pauzes en GPS-uitval', () {
+    const ride = {'start': 10000, 'end': 3610000, 'duration': 3300000};
+    const gaps = [
+      {'t': 70000, 'reason': 'Pauze'},
+      {'t': 130000, 'reason': 'Hervat'},
+      {'t': 150000, 'reason': 'Geen GPS'},
+      {'t': 200000, 'reason': 'Pauze'},
+      {'t': 440000, 'reason': 'Hervat'},
+    ];
+    expect(activeAt(ride, gaps, 10000), 0);
+    expect(activeAt(ride, gaps, 80000), 60000);
+    expect(activeAt(ride, gaps, 3010000), 2700000);
+    expect(activeAt(ride, gaps, 3610000), 3300000);
+  });
   test('Pauzes en onjuiste detecties tellen niet mee', () {
     expect(
       longest(
@@ -136,6 +150,9 @@ void main() {
     await tester.scrollUntilVisible(find.textContaining('handmatig'), 300);
     await tester.tap(find.textContaining('handmatig'));
     await tester.pumpAndSettle();
+    expect(find.text('0 min 05 s actief'), findsWidgets);
+    expect(find.text('Route ± 30 s'), findsOneWidget);
+    expect(find.byTooltip('Naar val'), findsOneWidget);
     expect(find.text('— g'), findsOneWidget);
     expect(find.text('Hartslag ± 30 s'), findsOneWidget);
   });

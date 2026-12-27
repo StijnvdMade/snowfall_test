@@ -5,6 +5,7 @@ import android.app.*
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.health.connect.HealthPermissions
+import android.net.Uri
 import android.os.*
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
@@ -29,6 +30,7 @@ class PrivacyActivity : Activity() {
 
 class MainActivity : FlutterActivity() {
     private val store by lazy { Store.get(this) }
+    private val preferences by lazy { getSharedPreferences("views", MODE_PRIVATE) }
     private val io = Executors.newSingleThreadExecutor()
     private var probe: Motion? = null
     private var pending: MethodChannel.Result? = null
@@ -111,6 +113,19 @@ class MainActivity : FlutterActivity() {
                 closeProbe()
                 r.success(null)
             }
+            "mapCredits" -> {
+                startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))
+                )
+                r.success(null)
+            }
+            "mapEnabled" -> {
+                preferences
+                    .edit()
+                    .putBoolean("mapEnabled", call.argument<Boolean>("enabled") == true)
+                    .apply()
+                r.success(null)
+            }
             "battery" -> {
                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 r.success(null)
@@ -146,7 +161,9 @@ class MainActivity : FlutterActivity() {
                             null
                         }
                         "rides" -> store.rides()
-                        "details" -> store.details(id)
+                        "details" ->
+                            store.details(id) +
+                                ("mapEnabled" to preferences.getBoolean("mapEnabled", false))
                         "manual" -> {
                             store.manual(id, call.argument<Number>("t")!!.toLong())
                             null

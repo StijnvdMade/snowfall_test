@@ -11,6 +11,12 @@ Voer deze controles op de OnePlus 11 met Android 16 uit. Noteer buildnummer, Oxy
 7. **Analyse**. Open offline de kaart, zoom, selecteer een val, beoordeel, herhaal en verwijder een testdetectie. Controleer dagtotalen, exporteer alle formaten, inspecteer GPX-segmenten en vergelijk sensortijden met CSV. Open de SQLite-kopie op een vertrouwde computer en voer PRAGMA integrity_check uit. Installeer een hoger buildnummer met dezelfde vaste sleutel over de testversie en controleer oude ritten.
 8. **Watch 6 Classic**. Koppel via Samsung Health. Controleer dat de horloge-instellingen hartslagmeting toestaan. Laat Samsung Health hartslag schrijven naar Health Connect. Probeer eerst zonder leestoestemming, daarna met toegang. Synchroniseer een activiteit vóór en na het beschikbaar komen van metingen. Vergelijk aantal, lokale tijd, gemiddelde, maximum en monsters ±30 s rond een val. Herhaal zonder duplicaten. Trek de toestemming in en controleer of telefoonregistratie blijft werken.
 
+## Kaart en tijd bij een val
+
+1. Open op een smal scherm een rit met één punt en een rit met meerdere segmenten. Controleer het raster vóór toestemming, kies Toon kaart en annuleer eerst. Geef vervolgens toestemming. Controleer een bekende straat of liftlocatie, de bronvermelding, begin, einde en de onderbrekingen. Zoom in en uit. Test volledig scherm, terugknop en centreren.
+2. Open via de lijst en via een marker dezelfde val. Vergelijk de kloktijd, verstreken activiteitstijd en positie. Bij een val na 50 minuten met vijf minuten pauze verwacht je 45 actieve minuten. Verifieer de GPS-cirkel, het spoor ±30 s en een val zonder locatie.
+3. Test in vliegtuigstand op een onbekend zoomniveau, ook bij het openen van een val. Route, tijden en valdetails moeten beschikbaar blijven. Herstel internet en tik op Kaart opnieuw laden. Wissel terug naar Raster en heropen de rit om de bewaarde keuze te controleren.
+
 ## Toekomstige Wear OS-app
 
 De telefoon leest nu alleen achteraf gegevens met Samsung Health als bron. Health Connect bewijst niet dat ieder monster van dit specifieke horloge komt. Beschikbaarheid hangt af van regionale ondersteuning, systeemversie, apprechten, synchronisatie en ingestelde meetfrequentie.

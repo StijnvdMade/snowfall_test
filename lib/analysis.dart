@@ -1,32 +1,34 @@
 import 'dart:math' as math;
 import 'common.dart';
 
-/// Active time only, excluding explicitly recorded pauses.
-int longest(Data ride, List<Data> events, List<Data> gaps) {
-  int start = ride['start'], end = ride['end'];
-  int best = 0;
-  final pauses = <(int, int)>[];
-  int? pause;
+/// A GPS or sensor outage does not stop the activity clock. A user pause does.
+int activeAt(Data ride, List<Data> gaps, int time) {
+  final start = ride['start'] as int;
+  final instant = time.clamp(start, ride['end'] as int).toInt();
+  int? pausedAt;
+  var active = instant - start;
   for (final g in gaps) {
-    if (g['reason'] == 'Pauze') pause = g['t'];
-    if (g['reason'] == 'Hervat' && pause != null) {
-      pauses.add((pause, g['t']));
-      pause = null;
+    final t = g['t'] as int;
+    if (t > instant) break;
+    if (g['reason'] == 'Pauze') pausedAt ??= t;
+    if (g['reason'] == 'Hervat' && pausedAt != null) {
+      active -= t - pausedAt;
+      pausedAt = null;
     }
   }
-  if (pause != null) pauses.add((pause, end));
-  for (final time in [
-    ...events.where((f) => f['status'] != 'onjuist').map<int>((e) => e['t']),
-    end,
-  ]) {
-    var span = time - start;
-    for (final (a, b) in pauses) {
-      span -= math.max(0, math.min(time, b) - math.max(start, a));
-    }
-    best = math.max(best, span);
-    start = time;
+  if (pausedAt != null) active -= instant - pausedAt;
+  return active.clamp(0, ride['duration'] as int).toInt();
+}
+
+int longest(Data ride, List<Data> events, List<Data> gaps) {
+  int previous = 0, best = 0;
+  for (final f in events) {
+    if (f['status'] == 'onjuist') continue;
+    final now = activeAt(ride, gaps, f['t']);
+    best = math.max(best, now - previous);
+    previous = now;
   }
-  return math.min(best, ride['duration'] as int);
+  return math.max(best, (ride['duration'] as int) - previous);
 }
 
 /// An estimated run needs 40 m net descent. A 25 m climb ends it.

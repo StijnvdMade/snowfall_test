@@ -188,7 +188,7 @@ class _TuningState extends State<Tuning> {
         ),
         section('Privacy'),
         hint(
-          'GPS, bewegingsdata en optionele hartslag blijven op dit apparaat. Een back-up bevat alle ritten en instellingen. Bewaar dit bestand privé.',
+          'Het GPS-spoor, bewegingsdata en hartslag blijven lokaal. Wanneer je de kaart inschakelt, ziet OpenStreetMap het bekeken gebied en je IP-adres. Kies Raster bij een rit om dit uit te zetten. Een back-up bevat alle ritten en instellingen. Bewaar dit bestand privé.',
         ),
         space(),
         button(

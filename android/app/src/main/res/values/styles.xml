@@ -1,0 +1,6 @@
+<resources>
+    <style name="SnowTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#08131E</item>
+        <item name="android:windowSplashScreenBackground">#08131E</item>
+    </style>
+</resources>
